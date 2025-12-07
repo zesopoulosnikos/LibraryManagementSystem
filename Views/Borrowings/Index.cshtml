@@ -1,0 +1,272 @@
+﻿@model PaginatedList<LibraryManagementSystem.Models.Borrowing>
+
+@{
+    ViewData["Title"] = "Διαχείριση Δανεισμών";
+}
+
+<h1>📋 Διαχείριση Δανεισμών</h1>
+
+<!-- FILTERS & SEARCH -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <!-- Φίλτρα Κατάστασης -->
+        <div class="btn-group mb-2" role="group">
+            <a class="btn btn-outline-primary @(string.IsNullOrEmpty(ViewData["StatusFilter"]?.ToString()) ? "active" : "")"
+               asp-action="Index" asp-route-statusFilter="">
+                📊 Όλοι
+            </a>
+            <a class="btn btn-outline-success @(ViewData["StatusFilter"]?.ToString() == "active" ? "active" : "")"
+               asp-action="Index" asp-route-statusFilter="active">
+                ✅ Ενεργοί (@(Model.Count(b => b.ReturnDate == null)))
+            </a>
+            <a class="btn btn-outline-warning @(ViewData["StatusFilter"]?.ToString() == "overdue" ? "active" : "")"
+               asp-action="Index" asp-route-statusFilter="overdue">
+                ⚠️ Καθυστέρηση (@(Model.Count(b => b.ReturnDate == null && b.DueDate < DateTime.Now)))
+            </a>
+            <a class="btn btn-outline-secondary @(ViewData["StatusFilter"]?.ToString() == "returned" ? "active" : "")"
+               asp-action="Index" asp-route-statusFilter="returned">
+                🔄 Επιστραφέντες (@(Model.Count(b => b.ReturnDate != null)))
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <!-- Αναζήτηση -->
+        <form asp-action="Index" method="get">
+            <div class="input-group">
+                <input type="text" class="form-control" name="searchString"
+                       placeholder="Αναζήτηση (κωδικός, τίτλος, μέλος)..."
+                       value="@ViewData["CurrentFilter"]" />
+                <button class="btn btn-outline-info" type="submit">
+                    🔍 Αναζήτηση
+                </button>
+                <a class="btn btn-outline-dark" asp-action="Index">🗑️ Καθαρισμός</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ΜΗΝΥΜΑΤΑ -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- ΚΟΥΜΠΙ ΔΗΜΙΟΥΡΓΙΑΣ -->
+<p>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Δημιουργία Νέου Δανεισμού
+    </a>
+</p>
+
+<!-- ΠΙΝΑΚΑΣ ΔΑΝΕΙΣΜΩΝ -->
+<div class="table-responsive">
+    <table class="table table-hover table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>
+                    <a asp-action="Index" asp-route-sortOrder="@ViewData["DateSortParm"]" asp-route-currentFilter="@ViewData["CurrentFilter"]">
+                        📅 Ημερομηνία Δανεισμού
+                    </a>
+                </th>
+                <th>📅 Ημερομηνία Επιστροφής</th>
+                <th>⏰ Προθεσμία Επιστροφής</th>
+                <th>📚 Αντίτυπο Βιβλίου</th>
+                <th>👤 Μέλος</th>
+                <th>📊 Κατάσταση</th>
+                <th>🎯 Ενέργειες</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                var statusClass = item.ReturnDate != null ? "table-success" :
+                (item.DueDate < DateTime.Now ? "table-warning" : "table-info");
+                var statusText = item.ReturnDate != null ? "Επιστράφηκε" :
+                (item.DueDate < DateTime.Now ? "Καθυστέρηση" : "Ενεργός");
+
+                <tr class="@statusClass">
+                    <td>
+                        <strong>@item.BorrowDate.ToString("dd/MM/yyyy")</strong>
+                    </td>
+                    <td>
+                        @if (item.ReturnDate.HasValue)
+                        {
+                            <span class="badge bg-success">@item.ReturnDate.Value.ToString("dd/MM/yyyy")</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Σε εξέλιξη</span>
+                        }
+                    </td>
+                    <td>
+                        @if (item.DueDate < DateTime.Now && !item.ReturnDate.HasValue)
+                        {
+                            <span class="text-danger fw-bold">
+                                @item.DueDate.ToString("dd/MM/yyyy")
+                                <br /><small>(+@((DateTime.Now - item.DueDate).Days) ημέρες)</small>
+                            </span>
+                        }
+                        else
+                        {
+                            @item.DueDate.ToString("dd/MM/yyyy")
+                        }
+                    </td>
+                    <td>
+                        <strong>@item.BookCopy?.CopyCode</strong><br />
+                        <small class="text-muted">@item.BookCopy?.Book?.Title</small>
+                    </td>
+                    <td>
+                        <strong>@item.Member?.MemberCode</strong><br />
+                        <small class="text-muted">@item.Member?.User?.FullName</small>
+                    </td>
+                    <td>
+                        <span class="badge @(statusText == "Ενεργός" ? "bg-info" :
+                                                                         statusText == "Καθυστέρηση" ? "bg-warning" : "bg-success")">
+                        @statusText
+                    </span>
+                    @if (statusText == "Καθυστέρηση")
+                        {
+                            <br />
+                    
+                            <small class="text-danger">@((DateTime.Now - item.DueDate).Days) ημέρες καθυστέρηση</small>
+                        }
+                    </td>
+                    <td>
+                        <div class="btn-group" role="group">
+                            @if (!item.ReturnDate.HasValue)
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-success"
+                                   title="Επιστροφή Βιβλίου">
+                                    <i class="bi bi-check-circle"></i> Επιστροφή
+                                </a>
+                            }
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info"
+                               title="Λεπτομέρειες">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger"
+                               title="Διαγραφή">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- PAGINATION -->
+@{
+    var prevDisabled = !Model.HasPreviousPage ? "disabled" : "";
+    var nextDisabled = !Model.HasNextPage ? "disabled" : "";
+}
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <p class="text-muted">
+            Εμφάνιση <strong>@Model.PageIndex</strong> από <strong>@Model.TotalPages</strong> σελίδες
+            | Σύνολο εγγραφών: <strong>@ViewData["TotalCount"]</strong>
+        </p>
+    </div>
+    <div class="col-md-6 text-end">
+        <a asp-action="Index"
+           asp-route-sortOrder="@ViewData["CurrentSort"]"
+           asp-route-pageNumber="@(Model.PageIndex - 1)"
+           asp-route-currentFilter="@ViewData["CurrentFilter"]"
+           asp-route-statusFilter="@ViewData["StatusFilter"]"
+           class="btn btn-outline-primary @prevDisabled">
+            ⏮️ Προηγούμενη
+        </a>
+
+        @for (int i = 1; i <= Model.TotalPages; i++)
+        {
+            if (i == Model.PageIndex)
+            {
+                <span class="btn btn-primary">@i</span>
+            }
+            else if (i <= 5 || i > Model.TotalPages - 2 || Math.Abs(i - Model.PageIndex) <= 2)
+            {
+                <a asp-action="Index"
+                   asp-route-sortOrder="@ViewData["CurrentSort"]"
+                   asp-route-pageNumber="@i"
+                   asp-route-currentFilter="@ViewData["CurrentFilter"]"
+                   asp-route-statusFilter="@ViewData["StatusFilter"]"
+                   class="btn btn-outline-secondary">@i</a>
+            }
+            else if (i == 6 && Model.PageIndex > 5)
+            {
+                <span class="btn btn-outline-secondary disabled">...</span>
+            }
+        }
+
+        <a asp-action="Index"
+           asp-route-sortOrder="@ViewData["CurrentSort"]"
+           asp-route-pageNumber="@(Model.PageIndex + 1)"
+           asp-route-currentFilter="@ViewData["CurrentFilter"]"
+           asp-route-statusFilter="@ViewData["StatusFilter"]"
+           class="btn btn-outline-primary @nextDisabled">
+            Επόμενη ⏭️
+        </a>
+    </div>
+</div>
+
+<!-- STATISTICS CARD -->
+<div class="card mt-4 border-info">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0">📈 Στατιστικά Δανεισμών</h5>
+    </div>
+    <div class="card-body">
+        <div class="row text-center">
+            <div class="col-md-3">
+                <div class="p-3 border rounded bg-light">
+                    <div class="h2 mb-0 text-primary">@Model.Count</div>
+                    <small>Σύνολο Δανεισμών</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-3 border rounded bg-light">
+                    <div class="h2 mb-0 text-success">@Model.Count(b => b.ReturnDate == null)</div>
+                    <small>Ενεργοί Δανεισμοί</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-3 border rounded bg-light">
+                    <div class="h2 mb-0 text-warning">@Model.Count(b => b.ReturnDate == null && b.DueDate < DateTime.Now)</div>
+                    <small>Καθυστερημένοι</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-3 border rounded bg-light">
+                    <div class="h2 mb-0 text-secondary">@Model.Count(b => b.ReturnDate != null)</div>
+                    <small>Επιστραφέντες</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Αυτόματο κλείσιμο alerts μετά από 5 δευτερόλεπτα
+        setTimeout(function() {
+            var alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                var bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+}

@@ -1,0 +1,161 @@
+﻿@model LibraryManagementSystem.Models.Borrowing
+
+@{
+    ViewData["Title"] = "Δημιουργία Δανεισμού";
+}
+
+<h1>Δημιουργία Νέου Δανεισμού</h1>
+
+<hr />
+
+<!-- Μηνύματα Επιτυχίας/Σφάλματος -->
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <!-- Ημερομηνία Δανεισμού -->
+            <div class="form-group mb-3">
+                <label asp-for="BorrowDate" class="form-label fw-bold"></label>
+                <input asp-for="BorrowDate" class="form-control" type="date"
+                       value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="BorrowDate" class="text-danger"></span>
+                <small class="form-text text-muted">Ημερομηνία δανεισμού (προεπιλεγμένη: σήμερα)</small>
+            </div>
+
+            <!-- Προθεσμία Επιστροφής -->
+            <div class="form-group mb-3">
+                <label asp-for="DueDate" class="form-label fw-bold"></label>
+                <input asp-for="DueDate" class="form-control" type="date"
+                       value="@DateTime.Now.AddDays(14).ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="DueDate" class="text-danger"></span>
+                <small class="form-text text-muted">Προθεσμία επιστροφής (προεπιλεγμένη: 14 ημέρες)</small>
+            </div>
+
+            <!-- Αντίτυπο Βιβλίου -->
+            <div class="form-group mb-3">
+                <label asp-for="BookCopyId" class="form-label fw-bold">📚 Αντίτυπο Βιβλίου</label>
+                <select asp-for="BookCopyId" class="form-control" asp-items="ViewBag.BookCopyId">
+                    <option value="">-- Επιλέξτε Αντίτυπο --</option>
+                </select>
+                <span asp-validation-for="BookCopyId" class="text-danger"></span>
+                <small class="form-text text-muted">Μόνο διαθέσιμα αντίτυπα εμφανίζονται</small>
+            </div>
+
+            <!-- Μέλος -->
+            <div class="form-group mb-4">
+                <label asp-for="MemberId" class="form-label fw-bold">👤 Μέλος</label>
+                <select asp-for="MemberId" class="form-control" asp-items="ViewBag.MemberId">
+                    <option value="">-- Επιλέξτε Μέλος --</option>
+                </select>
+                <span asp-validation-for="MemberId" class="text-danger"></span>
+                <small class="form-text text-muted">Μόνο ενεργά μέλη εμφανίζονται</small>
+            </div>
+
+            <!-- Κουμπιά -->
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Δημιουργία Δανεισμού
+                </button>
+                <a asp-action="Index" class="btn btn-secondary ms-2">
+                    <i class="bi bi-arrow-left"></i> Πίσω στη Λίστα
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Επιπλέον Πληροφορίες -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">📋 Πληροφορίες Δανεισμού</h5>
+            </div>
+            <div class="card-body">
+                <h6>Κανόνες Δανεισμού:</h6>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">✅ Μέγιστο 5 βιβλία ανά μέλος ταυτόχρονα</li>
+                    <li class="list-group-item">✅ Προθεσμία επιστροφής: 14 ημέρες</li>
+                    <li class="list-group-item">✅ Μόνο διαθέσιμα αντίτυπα μπορούν να δανειστούν</li>
+                    <li class="list-group-item">✅ Μόνο ενεργά μέλη μπορούν να δανειστούν</li>
+                </ul>
+
+                <hr />
+
+                <h6>Στατιστικά:</h6>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="p-2 border rounded bg-light">
+                            <div class="h4 mb-0" id="availableCopiesCount">0</div>
+                            <small>Διαθέσιμα Αντιτύπα</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border rounded bg-light">
+                            <div class="h4 mb-0" id="activeMembersCount">0</div>
+                            <small>Ενεργά Μέλη</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        // Αρχικοποίηση ημερομηνιών
+        document.addEventListener('DOMContentLoaded', function() {
+            // Αυτόματη συμπλήρωση ημερομηνιών αν είναι κενές
+            const today = new Date().toISOString().split('T')[0];
+            const dueDate = new Date();
+            dueDate.setDate(dueDate.getDate() + 14);
+            const dueDateStr = dueDate.toISOString().split('T')[0];
+
+            if (!document.getElementById('BorrowDate').value) {
+                document.getElementById('BorrowDate').value = today;
+            }
+
+            if (!document.getElementById('DueDate').value) {
+                document.getElementById('DueDate').value = dueDateStr;
+            }
+
+            // Ενημέρωση στατιστικών
+            updateStatistics();
+        });
+
+        function updateStatistics() {
+            // Αυτό μπορεί να γίνει με AJAX call στο μέλλον
+            // Προσωρινά εμφανίζουμε τα δεδομένα από τα dropdowns
+            const bookCopySelect = document.getElementById('BookCopyId');
+            const memberSelect = document.getElementById('MemberId');
+
+            if (bookCopySelect) {
+                document.getElementById('availableCopiesCount').textContent = bookCopySelect.options.length - 1; // minus the first option
+            }
+
+            if (memberSelect) {
+                document.getElementById('activeMembersCount').textContent = memberSelect.options.length - 1; // minus the first option
+            }
+        }
+    </script>
+}

@@ -1,0 +1,280 @@
+﻿@model LibraryManagementSystem.Models.Borrowing
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>Borrowing</h4>
+<hr />
+
+<!-- ΜΗΝΥΜΑΤΑ ΕΠΙΤΥΧΙΑΣ/ΣΦΑΛΜΑΤΟΣ -->
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">✏️ Επεξεργασία Δανεισμού</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit">
+                    <!--  Προσθήκη hidden fields για BookCopyId και MemberId -->
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="BookCopyId" />   
+                    <input type="hidden" asp-for="MemberId" />      
+
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row">
+                        <!-- Ημερομηνία Δανεισμού (ΜΟΝΟ ΔΙΑΒΑΣΗ) -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">📅 Ημερομηνία Δανεισμού</label>
+                            <input type="text" class="form-control"
+                                   value="@Model.BorrowDate.ToString("dd/MM/yyyy")" readonly />
+                            <small class="form-text text-muted">Δεν μπορεί να αλλαχθεί</small>
+                        </div>
+
+                        <!-- Ημερομηνία Επιστροφής (ΜΟΝΟ ΕΔΩ ΜΠΟΡΕΙ ΝΑ ΑΛΛΑΞΕΙ Ο ΧΡΗΣΤΗΣ) -->
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ReturnDate" class="form-label fw-bold">🔄 Ημερομηνία Επιστροφής</label>
+                            <input asp-for="ReturnDate" class="form-control" type="date" />
+                            <span asp-validation-for="ReturnDate" class="text-danger"></span>
+                            <small class="form-text text-muted">
+                                @if (Model.ReturnDate.HasValue)
+                                {
+                                    <span class="text-success">Το βιβλίο έχει επιστραφεί στις @Model.ReturnDate.Value.ToString("dd/MM/yyyy")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-warning">Το βιβλίο δεν έχει επιστραφεί ακόμα</span>
+                                }
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Προθεσμία Επιστροφής (ΜΟΝΟ ΔΙΑΒΑΣΗ) -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">⏰ Προθεσμία Επιστροφής</label>
+                            <input type="text" class="form-control"
+                                   value="@Model.DueDate.ToString("dd/MM/yyyy")" readonly />
+                            <small class="form-text text-muted">
+                                @if (Model.DueDate < DateTime.Now && !Model.ReturnDate.HasValue)
+                                {
+                                    <span class="text-danger fw-bold">
+                                        ⚠️ Καθυστέρηση: @((DateTime.Now - Model.DueDate).Days) ημέρες
+                                    </span>
+                                }
+                            </small>
+                        </div>
+
+                        <!-- Τρέχουσα Κατάσταση -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">📊 Κατάσταση</label>
+                            @if (Model.ReturnDate.HasValue)
+                            {
+                                <div class="alert alert-success py-2">
+                                    <i class="bi bi-check-circle"></i> Επιστράφηκε
+                                </div>
+                            }
+                            else if (Model.DueDate < DateTime.Now)
+                            {
+                                <div class="alert alert-warning py-2">
+                                    <i class="bi bi-exclamation-triangle"></i> Καθυστέρηση
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="alert alert-info py-2">
+                                    <i class="bi bi-clock"></i> Ενεργός
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- ΠΛΗΡΟΦΟΡΙΕΣ ΒΙΒΛΙΟΥ ΚΑΙ ΜΕΛΟΥΣ (ΜΟΝΟ ΔΙΑΒΑΣΗ) -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card border-primary">
+                                <div class="card-header bg-primary text-white py-2">
+                                    <h6 class="mb-0">📚 Πληροφορίες Βιβλίου</h6>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-1"><strong>Κωδικός:</strong> @Model.BookCopy?.CopyCode</p>
+                                    <p class="mb-1"><strong>Τίτλος:</strong> @Model.BookCopy?.Book?.Title</p>
+                                    <p class="mb-0">
+                                        <strong>Διαθεσιμότητα:</strong>
+                                        @if (Model.BookCopy?.IsAvailable ?? false)
+                                        {
+                                            <span class="badge bg-success">Διαθέσιμο</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning">Δανεισμένο</span>
+                                        }
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card border-info">
+                                <div class="card-header bg-info text-white py-2">
+                                    <h6 class="mb-0">👤 Πληροφορίες Μέλους</h6>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-1"><strong>Κωδικός:</strong> @Model.Member?.MemberCode</p>
+                                    <p class="mb-1"><strong>Όνομα:</strong> @Model.Member?.User?.FullName</p>
+                                    <p class="mb-0">
+                                        <strong>Κατάσταση:</strong>
+                                        @if (Model.Member?.IsActive ?? false)
+                                        {
+                                            <span class="badge bg-success">Ενεργός</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Ανενεργός</span>
+                                        }
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ΚΟΥΜΠΙΑ -->
+                    <div class="form-group mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Αποθήκευση Αλλαγών
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary ms-2">
+                            <i class="bi bi-arrow-left"></i> Πίσω στη Λίστα
+                        </a>
+
+                        <!-- ΚΟΥΜΠΙ ΓΡΗΓΟΡΗΣ ΕΠΙΣΤΡΟΦΗΣ (αν δεν έχει επιστραφεί) -->
+                        @if (!Model.ReturnDate.HasValue)
+                        {
+                            <a asp-action="ReturnBook" asp-route-id="@Model.Id"
+                               class="btn btn-success ms-2"
+                               onclick="return confirm('Επιβεβαίωση επιστροφής βιβλίου;')">
+                                <i class="bi bi-check-circle"></i> Γρήγορη Επιστροφή (Σήμερα)
+                            </a>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ΠΛΕΥΡΙΚΕΣ ΠΛΗΡΟΦΟΡΙΕΣ -->
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="mb-0">⚠️ Σημαντικές Πληροφορίες</h6>
+            </div>
+            <div class="card-body">
+                <h6>Τι μπορείτε να αλλάξετε:</h6>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">✅ <strong>Ημερομηνία Επιστροφής</strong> - όταν επιστράφηκε το βιβλίο</li>
+                </ul>
+
+                <h6 class="mt-3">Τι ΔΕΝ μπορείτε να αλλάξετε:</h6>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">❌ <strong>Βιβλίο</strong> - το αντίτυπο βιβλίου</li>
+                    <li class="list-group-item">❌ <strong>Μέλος</strong> - ποιος το δάνεισε</li>
+                    <li class="list-group-item">❌ <strong>Ημερομηνία Δανεισμού</strong></li>
+                    <li class="list-group-item">❌ <strong>Προθεσμία</strong> - εκτός αν δημιουργείτε νέο δανεισμό</li>
+                </ul>
+
+                @if (!Model.ReturnDate.HasValue && Model.DueDate < DateTime.Now)
+                {
+                    <div class="alert alert-danger mt-3">
+                        <h6><i class="bi bi-exclamation-triangle"></i> Προσοχή!</h6>
+                        <p>Ο δανεισμός έχει καθυστερήσει κατά <strong>@((DateTime.Now - Model.DueDate).Days) ημέρες</strong>.</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- ΣΤΑΤΙΣΤΙΚΑ -->
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h6 class="mb-0">📈 Στατιστικά</h6>
+            </div>
+            <div class="card-body">
+                <p>
+                    <strong>Διάρκεια Δανεισμού:</strong><br />
+                    @{
+                        var endDate = Model.ReturnDate ?? DateTime.Now;
+                        var duration = (endDate - Model.BorrowDate).Days;
+                    }
+                    <span class="h5">@duration ημέρες</span>
+                </p>
+
+                <p>
+                    <strong>Υπόλοιπο Χρόνου:</strong><br />
+                    @if (Model.ReturnDate.HasValue)
+                    {
+                        <span class="text-success">Ολοκληρώθηκε</span>
+                    }
+                    else if (Model.DueDate < DateTime.Now)
+                    {
+                        <span class="text-danger">Έχει λήξει πριν @((DateTime.Now - Model.DueDate).Days) ημέρες</span>
+                    }
+                    else
+                    {
+                        <span class="text-info">Απομένουν @((Model.DueDate - DateTime.Now).Days) ημέρες</span>
+                    }
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a asp-action="Index" class="btn btn-outline-dark">
+        <i class="bi bi-list-ul"></i> Επιστροφή στη Λίστα Δανεισμών
+    </a>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Αυτόματη συμπλήρωση σημερινής ημερομηνίας στο ReturnDate αν είναι κενό
+            const returnDateInput = document.getElementById('ReturnDate');
+            if (returnDateInput && !returnDateInput.value) {
+                const today = new Date().toISOString().split('T')[0];
+                returnDateInput.value = today;
+            }
+
+            // Εμφάνιση popup για επιστροφή
+            const returnButtons = document.querySelectorAll('a[href*="ReturnBook"]');
+            returnButtons.forEach(button => {
+                button.addEventListener('click', function(e) {
+                    if (!confirm('Θέλετε να επιστρέψετε το βιβλίο σήμερα;')) {
+                        e.preventDefault();
+                    }
+                });
+            });
+        });
+    </script>
+}
